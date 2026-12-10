@@ -1,5 +1,5 @@
 # jellyfin-web is taken from the official image so the Jellyfin mobile apps (which load their UI from the server) work.
-ARG JELLYFIN_IMAGE=jellyfin/jellyfin:10.11.0
+ARG JELLYFIN_IMAGE=jellyfin/jellyfin:12.4
 
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src

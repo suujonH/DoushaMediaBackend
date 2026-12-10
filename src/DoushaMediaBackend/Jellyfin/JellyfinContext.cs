@@ -7,7 +7,7 @@ namespace DoushaMediaBackend.Jellyfin;
 
 public static class JellyfinContext
 {
-    public const string ServerVersion = "10.11.0";
+    public const string ServerVersion = "12.4.0";
 
     /// <summary>
     /// The user a request acts for: the session user, or the user in the route when an admin asks for someone else.
