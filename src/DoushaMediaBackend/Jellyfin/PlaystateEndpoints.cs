@@ -51,26 +51,36 @@ public static class PlaystateEndpoints
             var state = ctx.RequestServices.GetRequiredService<StateStore>();
             var client = ctx.Request.Query["client"].ToString();
             var json = state.GetDisplayPreferences(ctx.EffectiveUserId(), prefId, client);
-            if (json is not null)
+
+            // Defaults first, then whatever the client saved, so every field the SDKs require is present.
+            var result = new System.Text.Json.Nodes.JsonObject
             {
-                return Results.Text(json, "application/json");
+                ["Id"] = prefId,
+                ["SortBy"] = "SortName",
+                ["RememberIndexing"] = false,
+                ["PrimaryImageHeight"] = 250,
+                ["PrimaryImageWidth"] = 250,
+                ["CustomPrefs"] = new System.Text.Json.Nodes.JsonObject(),
+                ["ScrollDirection"] = "Horizontal",
+                ["ShowBackdrop"] = true,
+                ["RememberSorting"] = false,
+                ["SortOrder"] = "Ascending",
+                ["ShowSidebar"] = false,
+                ["Client"] = client,
+            };
+            if (json is not null && System.Text.Json.Nodes.JsonNode.Parse(json) is System.Text.Json.Nodes.JsonObject saved)
+            {
+                foreach (var (key, value) in saved.ToList())
+                {
+                    if (value is not null)
+                    {
+                        saved.Remove(key);
+                        result[key] = value;
+                    }
+                }
             }
 
-            return Results.Ok(new
-            {
-                Id = prefId,
-                SortBy = "SortName",
-                RememberIndexing = false,
-                PrimaryImageHeight = 250,
-                PrimaryImageWidth = 250,
-                CustomPrefs = new Dictionary<string, string?>(),
-                ScrollDirection = "Horizontal",
-                ShowBackdrop = true,
-                RememberSorting = false,
-                SortOrder = "Ascending",
-                ShowSidebar = false,
-                Client = client,
-            });
+            return Results.Text(result.ToJsonString(), "application/json");
         });
 
         g.MapPost("/DisplayPreferences/{prefId}", async (HttpContext ctx, string prefId) =>

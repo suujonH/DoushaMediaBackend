@@ -103,8 +103,51 @@ public static class SystemEndpoints
             CastReceiverApplications = Array.Empty<object>(),
         }).RequireJellyfinAuth();
 
+        // Clients keep a WebSocket open for remote control; only keep-alives are answered.
+        app.Map("/socket", async (HttpContext ctx) =>
+        {
+            if (!ctx.WebSockets.IsWebSocketRequest)
+            {
+                return Results.BadRequest();
+            }
+
+            if (ctx.RequestServices.GetRequiredService<AuthService>().Authenticate(ctx) is null)
+            {
+                return Results.Unauthorized();
+            }
+
+            using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
+            await SendAsync(socket, "{\"MessageType\":\"ForceKeepAlive\",\"Data\":60}", ctx.RequestAborted);
+            var buffer = new byte[4096];
+            try
+            {
+                while (socket.State == System.Net.WebSockets.WebSocketState.Open)
+                {
+                    var received = await socket.ReceiveAsync(buffer, ctx.RequestAborted);
+                    if (received.MessageType == System.Net.WebSockets.WebSocketMessageType.Close)
+                    {
+                        await socket.CloseAsync(System.Net.WebSockets.WebSocketCloseStatus.NormalClosure, null, ctx.RequestAborted);
+                        break;
+                    }
+
+                    if (System.Text.Encoding.UTF8.GetString(buffer, 0, received.Count).Contains("KeepAlive", StringComparison.Ordinal))
+                    {
+                        await SendAsync(socket, "{\"MessageType\":\"KeepAlive\"}", ctx.RequestAborted);
+                    }
+                }
+            }
+            catch (Exception ex) when (ex is OperationCanceledException or System.Net.WebSockets.WebSocketException)
+            {
+            }
+
+            return Results.Empty;
+        });
+
         MapStartup(app);
     }
+
+    private static Task SendAsync(System.Net.WebSockets.WebSocket socket, string text, CancellationToken ct) =>
+        socket.SendAsync(System.Text.Encoding.UTF8.GetBytes(text), System.Net.WebSockets.WebSocketMessageType.Text, true, ct);
 
     /// <summary>
     /// Minimal first-run wizard: only creating the first (admin) user does anything.

@@ -35,6 +35,7 @@ SeedUsers(app.Services);
 _ = app.Services.GetRequiredService<CatalogStore>();
 
 app.UseCors();
+app.UseWebSockets();
 
 // Optional jellyfin-web build under /web (official mobile apps load their UI from the server).
 var options = app.Services.GetRequiredService<IOptions<DoushaOptions>>().Value;
