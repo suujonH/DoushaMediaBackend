@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+TestResults/
+data/
+jellyfin-web/
+.code-review-graph/
+.env
