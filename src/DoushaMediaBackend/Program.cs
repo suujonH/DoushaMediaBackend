@@ -15,6 +15,7 @@ builder.Services.Configure<DoushaOptions>(builder.Configuration.GetSection(Doush
 builder.Services.AddSingleton<CatalogStore>();
 builder.Services.AddSingleton<StateStore>();
 builder.Services.AddSingleton<AuthService>();
+builder.Services.AddSingleton<ImageResizer>();
 builder.Services.AddSingleton<IMediaStorage, S3MediaStorage>();
 builder.Services.AddMemoryCache();
 builder.Services.AddHttpClient();

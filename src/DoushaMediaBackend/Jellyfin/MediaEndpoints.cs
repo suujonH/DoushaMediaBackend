@@ -327,7 +327,8 @@ public static class MediaEndpoints
 
     public static IResult ImageBytes(HttpContext ctx, CatalogSnapshot catalog, string imageId, bool immutable)
     {
-        var etag = "\"" + imageId + "\"";
+        var request = ImageRequest.Parse(ctx.Request.Query);
+        var etag = "\"" + imageId + (request is null ? "" : "-" + request.Key) + "\"";
         ctx.Response.Headers.CacheControl = immutable ? "public, max-age=31536000, immutable" : "public, max-age=86400";
         ctx.Response.Headers.ETag = etag;
         if (ctx.Request.Headers.IfNoneMatch.ToString() == etag)
@@ -335,7 +336,16 @@ public static class MediaEndpoints
             return Results.StatusCode(304);
         }
 
-        var image = catalog.ReadImage(imageId);
-        return image is { } img ? Results.Bytes(img.Data, img.Mime) : Results.NotFound();
+        if (catalog.ReadImage(imageId) is not { } img)
+        {
+            return Results.NotFound();
+        }
+
+        if (request is not null && ctx.RequestServices.GetRequiredService<ImageResizer>().Get(imageId, img.Data, img.Mime, request) is { } resized)
+        {
+            return Results.Bytes(resized.Data, resized.Mime);
+        }
+
+        return Results.Bytes(img.Data, img.Mime);
     }
 }
