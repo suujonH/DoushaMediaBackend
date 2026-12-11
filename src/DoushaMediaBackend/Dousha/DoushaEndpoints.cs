@@ -193,6 +193,7 @@ public static class DoushaEndpoints
             studios = item.Studios,
             people = item.People.Select(p => new { name = p.Name, role = p.Role, type = p.Type }),
             providerIds = item.ProviderIds,
+            extra = item.Extra.Select(f => new { name = f.Name, value = f.Value }),
             dateCreated = item.DateCreated,
             dateModified = item.DateModified,
             childCount = item.IsFolder ? item.Children.Count : (int?)null,

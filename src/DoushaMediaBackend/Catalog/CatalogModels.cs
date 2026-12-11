@@ -25,6 +25,9 @@ public sealed class CatalogLibrary
 
 public sealed record CatalogPerson(string Name, string? Role, string? Type);
 
+/// <summary>A tag the user set on the source file in MediaCenter (发行商, or a field of their own).</summary>
+public sealed record CatalogField(string Name, string Value);
+
 public sealed record CatalogImageRef(string Type, int Ordinal, string ImageId);
 
 public sealed class CatalogItem
@@ -45,6 +48,7 @@ public sealed class CatalogItem
     public string[] Studios { get; init; } = [];
     public CatalogPerson[] People { get; init; } = [];
     public Dictionary<string, string> ProviderIds { get; init; } = [];
+    public CatalogField[] Extra { get; init; } = [];
     public long DateCreated { get; init; }
     public long DateModified { get; init; }
 

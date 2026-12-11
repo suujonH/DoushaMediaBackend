@@ -344,6 +344,10 @@ public sealed class ApiTests : IClassFixture<TestApp>
         Assert.Equal(HttpStatusCode.OK, image.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _app.CreateClient().GetAsync($"/dousha/v1/images/{PosterId}")).StatusCode);
 
+        var movie = await client.GetJsonAsync($"/dousha/v1/items/{N(Movie)}");
+        Assert.Equal("出品年份", movie.GetProperty("extra")[1].GetProperty("name").GetString());
+        Assert.Equal("2023", movie.GetProperty("extra")[1].GetProperty("value").GetString());
+
         var media = await client.GetJsonAsync($"/dousha/v1/items/{N(Movie)}/media");
         Assert.Contains("/master.m3u8", media.GetProperty("masterUrl").GetString());
         Assert.Equal(2, media.GetProperty("audio").GetArrayLength());

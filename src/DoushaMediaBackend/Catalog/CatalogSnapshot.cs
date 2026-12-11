@@ -9,7 +9,10 @@ namespace DoushaMediaBackend.Catalog;
 /// </summary>
 public sealed class CatalogSnapshot
 {
-    public const int SchemaVersion = 1;
+    public const int SchemaVersion = 2;
+
+    /// <summary>Oldest catalog still read (v1 has no Item.Extra).</summary>
+    public const int MinSchemaVersion = 1;
 
     public static readonly CatalogSnapshot Empty = new(null);
 
@@ -43,9 +46,9 @@ public sealed class CatalogSnapshot
         using var conn = new SqliteConnection(ConnectionString(path));
         conn.Open();
         var version = Convert.ToInt32(Scalar(conn, "PRAGMA user_version"), CultureInfo.InvariantCulture);
-        if (version != SchemaVersion)
+        if (version is < MinSchemaVersion or > SchemaVersion)
         {
-            throw new InvalidDataException($"catalog user_version is {version}, expected {SchemaVersion}");
+            throw new InvalidDataException($"catalog user_version is {version}, expected {MinSchemaVersion}–{SchemaVersion}");
         }
 
         foreach (var table in new[] { "CatalogInfo", "Library", "Item", "Media", "VideoRendition", "AudioTrack", "SubtitleTrack", "Chapter", "Image", "ItemImage", "Trickplay" })
@@ -108,9 +111,10 @@ public sealed class CatalogSnapshot
             LibraryById[lib.Id] = lib;
         }
 
-        foreach (var r in Rows(conn, """
+        var extra = Convert.ToInt32(Scalar(conn, "PRAGMA user_version"), CultureInfo.InvariantCulture) >= 2 ? "Extra" : "NULL";
+        foreach (var r in Rows(conn, $"""
             SELECT Id, LibraryId, ParentId, Kind, Name, SortName, SortOrder, Overview, Year, PremiereDate, OfficialRating,
-                   CommunityRating, Genres, Studios, People, ProviderIds, DateCreated, DateModified FROM Item
+                   CommunityRating, Genres, Studios, People, ProviderIds, DateCreated, DateModified, {extra} FROM Item
             """))
         {
             var item = new CatalogItem
@@ -133,6 +137,7 @@ public sealed class CatalogSnapshot
                 ProviderIds = Json<Dictionary<string, string>>(Str(r, 15)) ?? [],
                 DateCreated = r.GetInt64(16),
                 DateModified = r.GetInt64(17),
+                Extra = ReadExtra(Str(r, 18)),
             };
             Items[item.Id] = item;
         }
@@ -203,6 +208,25 @@ public sealed class CatalogSnapshot
         catch (JsonException)
         {
             return default;
+        }
+    }
+
+    /// <summary>Item.Extra: JSON [{name, value}] in order; empty when absent or unreadable.</summary>
+    private static CatalogField[] ReadExtra(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+        {
+            return [];
+        }
+
+        try
+        {
+            return (JsonSerializer.Deserialize<CatalogField[]>(json, new JsonSerializerOptions(JsonSerializerDefaults.Web)) ?? [])
+                .Where(f => !string.IsNullOrEmpty(f.Name) && f.Value != null).ToArray();
+        }
+        catch (JsonException)
+        {
+            return [];
         }
     }
 

@@ -13,7 +13,7 @@ public static class CatalogFixture
             ParentId TEXT REFERENCES Item (Id) ON DELETE CASCADE, Kind TEXT NOT NULL, Name TEXT NOT NULL, SortName TEXT,
             SortOrder INTEGER NOT NULL DEFAULT 0, Overview TEXT, Year INTEGER, PremiereDate INTEGER, OfficialRating TEXT,
             CommunityRating REAL, Genres TEXT, Studios TEXT, People TEXT, ProviderIds TEXT,
-            DateCreated INTEGER NOT NULL, DateModified INTEGER NOT NULL) WITHOUT ROWID;
+            Extra TEXT, DateCreated INTEGER NOT NULL, DateModified INTEGER NOT NULL) WITHOUT ROWID;
         CREATE INDEX Item_Parent ON Item (ParentId, SortOrder);
         CREATE INDEX Item_Library ON Item (LibraryId, SortOrder);
         CREATE TABLE Media (ItemId TEXT NOT NULL PRIMARY KEY REFERENCES Item (Id) ON DELETE CASCADE, SourceSha256 TEXT NOT NULL,
@@ -36,7 +36,7 @@ public static class CatalogFixture
         CREATE TABLE Trickplay (ItemId TEXT NOT NULL REFERENCES Item (Id) ON DELETE CASCADE, Width INTEGER NOT NULL, TileIndex INTEGER NOT NULL,
             IntervalMs INTEGER NOT NULL, TileColumns INTEGER NOT NULL, TileRows INTEGER NOT NULL, ImageId TEXT NOT NULL REFERENCES Image (Id),
             PRIMARY KEY (ItemId, Width, TileIndex)) WITHOUT ROWID;
-        PRAGMA user_version = 1;
+        PRAGMA user_version = 2;
         """;
 
     public static readonly Guid MovieLib = Guid.Parse("11111111-0000-0000-0000-000000000001");
@@ -84,6 +84,7 @@ public static class CatalogFixture
         Item(Ep2, ShowLib, Season1, "Video", "Second", 2, 3000);
         Item(SessionSong, ShowLib, Season1, "Audio", "Theme", 3, 3000);
         Item(Ep3, ShowLib, Season2, "Video", "Third", 0, 4000);
+        Exec(conn, $"UPDATE Item SET Studios = '[\"Studio S\"]', Extra = '[{{\"name\":\"发行商\",\"value\":\"Studio S\"}},{{\"name\":\"出品年份\",\"value\":\"2023\"}}]' WHERE Id = '{Movie}'");
 
         Exec(conn, "INSERT INTO Image VALUES ($id, 'image/png', 400, 600, $d)", ("$id", PosterId), ("$d", PosterBytes));
         Exec(conn, "INSERT INTO Image VALUES ($id, 'image/jpeg', 1280, 720, $d)", ("$id", BackdropId), ("$d", new byte[] { 0xFF, 0xD8, 1 }));
