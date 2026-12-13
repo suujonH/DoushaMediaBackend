@@ -46,7 +46,7 @@ async function list(ctx: Ctx): Promise<Response> {
   const users = (await stateOf(ctx).getUsers()).map(u => ({
     id: u.id, name: u.name, isAdmin: u.isAdmin, hasPassword: hasPassword(u), lastLoginAt: u.lastLoginAt,
   }));
-  users.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  users.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'accent' }));
   return json({ users });
 }
 
