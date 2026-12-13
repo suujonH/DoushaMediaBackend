@@ -18,7 +18,7 @@ export type Handler = (ctx: Ctx) => Response | Promise<Response>;
 export function errorResponse(error: unknown): Response {
   if (error instanceof HttpError) return json(error.body, error.status);
   console.error(error);
-  return errorJson(500, error instanceof Error ? error.message : String(error));
+  return errorJson(500, 'Internal Server Error');
 }
 
 export async function dispatch(router: Router<Handler>, deps: AppDeps, request: Request): Promise<Response | null> {

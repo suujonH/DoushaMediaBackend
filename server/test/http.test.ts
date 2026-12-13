@@ -81,8 +81,8 @@ test('errorResponse', async () => {
   try {
     const c = errorResponse(new Error('boom'));
     assert.equal(c.status, 500);
-    assert.deepEqual(await c.json(), { error: 'boom' });
-    assert.deepEqual(await errorResponse('str').json(), { error: 'str' });
+    assert.deepEqual(await c.json(), { error: 'Internal Server Error' });
+    assert.deepEqual(await errorResponse('str').json(), { error: 'Internal Server Error' });
   } finally {
     console.error = orig;
   }
