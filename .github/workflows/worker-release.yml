@@ -1,0 +1,35 @@
+name: worker-release
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+      # 服务端本身零依赖；仅构建工具（esbuild、typescript、@types/node）在这里固定版本安装到临时目录。
+      - name: Install build tools
+        run: npm install --prefix "$RUNNER_TEMP/tools" --no-save --no-audit --no-fund esbuild@0.28.2 typescript@6.0.3 @types/node@26.6.5
+      - name: Check, test, build
+        env:
+          DOUSHA_NODE_MODULES: ${{ runner.temp }}/tools/node_modules
+        run: |
+          node --run check
+          node --run test
+          node --run build
+      - name: Publish release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+          gh release upload "$GITHUB_REF_NAME" dist/dousha-backend-worker.zip --clobber
