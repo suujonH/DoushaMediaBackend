@@ -133,6 +133,19 @@ export class StateStore {
     await this.db.run('UPDATE User SET IsAdmin = ? WHERE Id = ?', isAdmin ? 1 : 0, userId);
   }
 
+  async revokeTokens(userId: string): Promise<void> {
+    await this.db.run('DELETE FROM Token WHERE UserId = ?', userId);
+  }
+
+  async setName(userId: string, name: string): Promise<void> {
+    await this.db.run('UPDATE User SET Name = ? WHERE Id = ?', name, userId);
+  }
+
+  async adminCount(): Promise<number> {
+    const r = await this.db.first<{ c: number }>('SELECT count(*) AS c FROM User WHERE IsAdmin = 1');
+    return Number(r?.c ?? 0);
+  }
+
   // Tokens carry no foreign key (D1 schema), so the cascade is explicit and atomic.
   async deleteUser(userId: string): Promise<void> {
     await this.db.batch([

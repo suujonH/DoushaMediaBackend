@@ -1,5 +1,6 @@
 import { ensureSchema } from './db/schema.ts';
 import { registerDoushaRoutes } from './dousha/routes.ts';
+import { registerAdminUserRoutes } from './admin/users.ts';
 import type { AppDeps } from './env.ts';
 import { dispatch, errorResponse } from './http/context.ts';
 import type { Ctx, Handler } from './http/context.ts';
@@ -21,6 +22,7 @@ export interface App { fetch(request: Request): Promise<Response> }
 /** Registers every route module; precedence comes from the router's segment ranks, order only breaks ties. */
 export function registerAllRoutes(router: Router<Handler>): void {
   registerSyncRoutes(router);
+  registerAdminUserRoutes(router);
   registerReportRoutes(router);
   registerMediaRoutes(router);
   registerDoushaRoutes(router);
