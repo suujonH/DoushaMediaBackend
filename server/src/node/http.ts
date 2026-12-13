@@ -17,6 +17,19 @@ export function toRequest(req: IncomingMessage, publicUrl: string | null): Reque
   return new Request(base + (req.url ?? '/'), init);
 }
 
+// Reads and drops a request body the handler left unread. Otherwise, on a "Connection: close" request (HTTP/1.0
+// clients, nginx's default upstream), Node closes the socket with unread data and the client gets a reset
+// instead of the response.
+export async function discardUnreadBody(request: Request): Promise<void> {
+  if (!request.body || request.bodyUsed) return;
+  try {
+    const reader = request.body.getReader();
+    while (!(await reader.read()).done) { /* drop */ }
+  } catch {
+    // The client went away; nothing to drain.
+  }
+}
+
 export async function writeResponse(res: ServerResponse, response: Response): Promise<void> {
   const headers: Record<string, string | string[]> = {};
   response.headers.forEach((value, name) => { headers[name] = value; });

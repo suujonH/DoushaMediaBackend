@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { createApp } from './app.ts';
 import { SqliteDb } from './db/sqlite.ts';
 import { DirWebAssets } from './node/dirAssets.ts';
-import { toRequest, writeResponse } from './node/http.ts';
+import { discardUnreadBody, toRequest, writeResponse } from './node/http.ts';
 
 const env = process.env;
 const host = env.DOUSHA_HOST || '0.0.0.0';
@@ -25,7 +25,10 @@ const app = createApp({
 const server = createServer((req, res) => {
   void (async () => {
     try {
-      await writeResponse(res, await app.fetch(toRequest(req, publicUrl)));
+      const request = toRequest(req, publicUrl);
+      const response = await app.fetch(request);
+      await discardUnreadBody(request);
+      await writeResponse(res, response);
     } catch (e) {
       console.error(e);
       if (!res.headersSent) res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' });

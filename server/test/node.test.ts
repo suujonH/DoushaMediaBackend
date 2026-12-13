@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { DirWebAssets } from '../src/node/dirAssets.ts';
-import { toRequest, writeResponse } from '../src/node/http.ts';
+import { discardUnreadBody, toRequest, writeResponse } from '../src/node/http.ts';
 import worker from '../src/worker.ts';
 import type { Env } from '../src/worker.ts';
 import { FakeD1 } from './support/fakeD1.ts';
@@ -50,6 +50,25 @@ describe('node http bridge', () => {
       assert.equal(res.status, 201);
       assert.equal(res.headers.get('x-a'), 'b');
       assert.equal(await res.text(), `${url}|` + 'chunk'.repeat(100));
+    } finally { server.close(); }
+  });
+  test('a body the handler left unread is drained before the response', async () => {
+    // Otherwise a "Connection: close" request (nginx's default upstream) is closed with unread data and the
+    // client can get a reset instead of the response.
+    const server = createServer((req, res) => {
+      const request = toRequest(req, null);
+      void (async () => {
+        await discardUnreadBody(request);
+        await writeResponse(res, new Response(null, { status: 204, headers: { 'x-complete': String(req.complete) } }));
+      })();
+    });
+    await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
+    const address = server.address();
+    assert.ok(address && typeof address === 'object');
+    try {
+      const res = await fetch(`http://127.0.0.1:${address.port}/x`, { method: 'POST', body: 'x'.repeat(256 * 1024) });
+      assert.equal(res.status, 204);
+      assert.equal(res.headers.get('x-complete'), 'true');
     } finally { server.close(); }
   });
 });
