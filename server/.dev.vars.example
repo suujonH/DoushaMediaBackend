@@ -1,0 +1,5 @@
+ADMIN_SECRET=dev-secret
+DOUSHA_PORT=8787
+DOUSHA_DB=./data/dev.db
+# DOUSHA_WEB_DIR=../../DoushaMediaWeb/packages/frontend/dist
+# STORAGE_<存储 Id 去掉连字符并大写>='{"accessKeyId":"minio","secretAccessKey":"minio-secret","sessionToken":null}'
