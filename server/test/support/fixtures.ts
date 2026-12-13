@@ -102,7 +102,7 @@ export function standardRows(): { rows: SyncRows; ids: Record<string, string> } 
       { id: 'hevc', codec: 'h265', width: 3840, height: 2160, frameRate: 24, bitRate: 9_000_000, peakBitRate: 5_000_000, key: 'v/hevc.mp4', playlistKey: 'v/hevc.m3u8' },
     ],
     audio: [aac(1, 'jpn', false), aac(0, 'eng', true)],
-    subtitles: [{ trackIndex: 0, format: 'vtt', language: 'eng', title: 'English', isDefault: false, isForced: false, key: 's/0.vtt' }],
+    subtitles: [{ trackIndex: 0, format: 'webvtt', language: 'eng', title: 'English', isDefault: false, isForced: false, key: 's/0.vtt' }],
   }));
   rows.Chapter.push(
     { Sha256: ids.shaMovie, ChapterIndex: 7, Start: 600_000, Cover: null, Tags: '{"title":"Second"}' },
