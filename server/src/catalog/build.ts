@@ -525,6 +525,8 @@ function resolve(catalog: Catalog): void {
   for (const lib of catalog.libraries) lib.rootItems.sort(order);
 
   for (const item of catalog.items.values()) mapKind(item);
+  // Parents come before children, so what a parent has is complete here.
+  for (const item of catalog.items.values()) fillFromMedia(item);
 
   let tree = 0;
   for (const lib of catalog.libraries) {
@@ -544,6 +546,33 @@ function resolve(catalog: Catalog): void {
       default: lib.collectionType = null;
     }
   }
+}
+
+/**
+ * A video directly in a Collection shows what it lacks itself from that Collection, which carries the scraped details
+ * (MediaCenter puts even a single video in one). As its only video it also takes the pictures: its own is just a frame.
+ */
+function fillFromMedia(item: CatalogItem): void {
+  const media = item.parent;
+  if (item.kind !== ItemKinds.Video || media === null || media.kind !== ItemKinds.Collection) return;
+  item.overview ??= media.overview;
+  if (item.year === null && item.premiereDate === null) {
+    item.year = media.year;
+    item.premiereDate = media.premiereDate;
+  }
+  item.officialRating ??= media.officialRating;
+  item.communityRating ??= media.communityRating;
+  if (item.genres.length === 0) item.genres = media.genres;
+  if (item.studios.length === 0) item.studios = media.studios;
+  if (item.people.length === 0) item.people = media.people;
+
+  const only = media.children.filter(c => c.kind === ItemKinds.Video).length === 1;
+  const own = new Set(item.images.map(i => i.type));
+  const taken = media.images.filter(i => (only ? i.type === 'Primary' || !own.has(i.type) : i.type === 'Backdrop' && !own.has(i.type)));
+  if (taken.length === 0) return;
+  const types = new Set(taken.map(i => i.type));
+  item.images = [...item.images.filter(i => !types.has(i.type)), ...taken]
+    .sort((a, b) => compareOrdinal(a.type, b.type) || a.ordinal - b.ordinal);
 }
 
 function mapKind(item: CatalogItem): void {

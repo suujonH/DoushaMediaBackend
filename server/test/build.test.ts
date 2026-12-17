@@ -212,3 +212,36 @@ for (const kind of DB_KINDS) {
     assert.notEqual(empty, c);
   });
 }
+
+test('a video shows the details of the media it is in', () => {
+  const { rows, ids } = standardRows();
+  const media = 'aaaaaaaa-0000-4000-8000-000000000001';
+  const video = rows.Item.find(i => i.Id === ids.unsorted)!;
+  const source = rows.Item.find(i => i.Id === ids.movie)!;
+  const details = {
+    Overview: 'About it.', Year: 2011, PremiereDate: 1_314_316_800_000, Studios: '["Maker"]', Genres: '["剧情"]', People: '[{"name":"Someone","type":"Actor"}]',
+  };
+  rows.Item.push({ ...video, Id: media, LibraryId: ids.libMovies, Kind: 'Collection', Name: 'Media', ...details });
+  Object.assign(video, { LibraryId: ids.libMovies, ParentId: media, Year: null, PremiereDate: null, Overview: null, Studios: '["Own"]' });
+  rows.ItemImage.push(
+    { ItemId: video.Id, Type: 'Primary', Ordinal: 0, Sha256: ids.shaPhoto },
+    { ItemId: media, Type: 'Primary', Ordinal: 0, Sha256: ids.shaPoster },
+    { ItemId: media, Type: 'Backdrop', Ordinal: 0, Sha256: ids.shaBackdrop },
+  );
+  const catalog = build(rows);
+  const alone = must(catalog.items.get(ids.unsorted!));
+  assert.deepEqual([alone.jellyfinType, alone.overview, alone.year, alone.premiereDate], ['Movie', 'About it.', 2011, 1_314_316_800_000]);
+  assert.deepEqual([alone.genres, alone.studios, alone.people.map(p => p.name)], [['剧情'], ['Own'], ['Someone']]);
+  assert.deepEqual(alone.images.map(i => [i.type, i.imageId]), [['Backdrop', ids.shaBackdrop], ['Primary', ids.shaPoster]]);
+  catalog.resolve(); // again changes nothing
+  assert.equal(must(catalog.items.get(ids.unsorted!)).images.length, 2);
+
+  // One of several videos keeps its own picture.
+  Object.assign(source, { ParentId: media });
+  const several = build(rows);
+  assert.deepEqual(must(several.items.get(ids.unsorted!)).images.map(i => [i.type, i.imageId]), [['Backdrop', ids.shaBackdrop], ['Primary', ids.shaPhoto]]);
+  assert.equal(must(several.items.get(ids.movie!)).year, 2020);
+
+  // Episodes are not touched.
+  assert.deepEqual(must(several.items.get(ids.ep1!)).images, []);
+});
