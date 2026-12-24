@@ -172,6 +172,12 @@ namespace MediaBrowser.Providers.Manager
         /// <inheritdoc/>
         public Task<ItemUpdateType> RefreshSingleItem(BaseItem item, MetadataRefreshOptions options, CancellationToken cancellationToken)
         {
+            // Pushed items (Jellyfin.Dousha) are complete as they are: no providers, no playback probe.
+            if (item.Path?.StartsWith("dousha://", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                return Task.FromResult(ItemUpdateType.None);
+            }
+
             var type = item.GetType();
 
             var service = _metadataServices.FirstOrDefault(current => current.CanRefreshPrimary(type))

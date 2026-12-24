@@ -115,7 +115,8 @@ public class ChapterManager : IChapterManager
     /// <inheritdoc />
     public async Task<bool> RefreshChapterImages(Video video, IDirectoryService directoryService, IReadOnlyList<ChapterInfo> chapters, bool extractImages, bool saveChapters, CancellationToken cancellationToken)
     {
-        if (chapters.Count == 0)
+        // Pushed items (Jellyfin.Dousha) have no file to read.
+        if (chapters.Count == 0 || video.Path?.StartsWith("dousha://", StringComparison.OrdinalIgnoreCase) == true)
         {
             return true;
         }

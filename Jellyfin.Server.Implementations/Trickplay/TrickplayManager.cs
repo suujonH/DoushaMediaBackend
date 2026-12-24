@@ -636,6 +636,12 @@ public partial class TrickplayManager : ITrickplayManager
 
     private bool CanGenerateTrickplay(Video video, int interval)
     {
+        // Pushed items (Jellyfin.Dousha) have no file to read.
+        if (video.Path?.StartsWith("dousha://", StringComparison.OrdinalIgnoreCase) == true)
+        {
+            return false;
+        }
+
         var videoType = video.VideoType;
         if (videoType == VideoType.Iso || videoType == VideoType.Dvd || videoType == VideoType.BluRay)
         {
