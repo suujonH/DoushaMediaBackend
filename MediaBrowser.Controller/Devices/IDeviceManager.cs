@@ -23,6 +23,11 @@ public interface IDeviceManager
     event EventHandler<GenericEventArgs<Tuple<string, DeviceOptions>>> DeviceOptionsUpdated;
 
     /// <summary>
+    /// Raised after a device, and with it its access token, was deleted.
+    /// </summary>
+    event EventHandler<GenericEventArgs<Device>> DeviceDeleted;
+
+    /// <summary>
     /// Creates a new device.
     /// </summary>
     /// <param name="device">The device to create.</param>

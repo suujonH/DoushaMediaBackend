@@ -66,6 +66,9 @@ namespace Jellyfin.Server.Implementations.Devices
         public event EventHandler<GenericEventArgs<Tuple<string, DeviceOptions>>>? DeviceOptionsUpdated;
 
         /// <inheritdoc />
+        public event EventHandler<GenericEventArgs<Device>>? DeviceDeleted;
+
+        /// <inheritdoc />
         public void SaveCapabilities(string deviceId, ClientCapabilities capabilities)
         {
             _capabilitiesMap[deviceId] = capabilities;
@@ -218,6 +221,8 @@ namespace Jellyfin.Server.Implementations.Devices
                     .ExecuteDeleteAsync()
                     .ConfigureAwait(false);
             }
+
+            DeviceDeleted?.Invoke(this, new GenericEventArgs<Device>(device));
         }
 
         /// <inheritdoc />
