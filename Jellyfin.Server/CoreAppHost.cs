@@ -5,6 +5,7 @@ using Emby.Server.Implementations;
 using Emby.Server.Implementations.Session;
 using Jellyfin.Api.WebSocketListeners;
 using Jellyfin.Database.Implementations;
+using Jellyfin.Dousha;
 using Jellyfin.Drawing;
 using Jellyfin.Drawing.Skia;
 using Jellyfin.LiveTv;
@@ -108,6 +109,8 @@ namespace Jellyfin.Server
                 serviceCollection.AddSingleton(typeof(ILyricParser), type);
             }
 
+            serviceCollection.AddDousha();
+
             base.RegisterServices(serviceCollection);
         }
 
@@ -125,6 +128,9 @@ namespace Jellyfin.Server
 
             // Jellyfin.LiveTv
             yield return typeof(LiveTvManager).Assembly;
+
+            // Jellyfin.Dousha
+            yield return typeof(DoushaPath).Assembly;
         }
     }
 }
